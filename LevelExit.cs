@@ -56,7 +56,7 @@ public class LevelExit : MonoBehaviour
     {
         // Простая анимация появления
         Vector3 startScale = Vector3.zero;
-        Vector3 endScale = exitDoor.transform.localScale;
+        Vector3 endScale = Vector3.one;
 
         float duration = 0.5f;
         float elapsed = 0f;

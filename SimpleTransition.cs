@@ -5,7 +5,8 @@ using System.Collections;
 
 public class SimpleTransition : MonoBehaviour
 {
-    private static SimpleTransition instance;
+
+    public static SimpleTransition instance { get; private set; }
 
     [Header("Transition Settings")]
     public float fadeDuration = 1f;

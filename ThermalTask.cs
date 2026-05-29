@@ -45,6 +45,10 @@ public class ThermalTask : MonoBehaviour
     private Vector3 rewardInitialPosition;
     private Vector3 rewardHiddenPosition;
 
+    //Скрытие подсказки
+    public GameObject hint;
+    public GameObject PanelSign;
+
     void Start()
     {
         // Проверяем наличие необходимых компонентов
@@ -108,11 +112,21 @@ public class ThermalTask : MonoBehaviour
     // Публичный метод для показа задачи
     public void ShowTask()
     {
+        if (!CanShowTask())
+        {           
+                Debug.Log("Сначала выполните все задания уровня!");
+            return;
+        }
+
         if (isTaskCompleted)
         {
             Debug.Log("Задача уже выполнена!");
             return;
         }
+
+        
+        hint.SetActive(false);
+        PanelSign.SetActive(false);
 
         isTaskActive = true;
 
@@ -311,11 +325,27 @@ public class ThermalTask : MonoBehaviour
         }
 
         Debug.Log("Задача скрыта");
+        hint.SetActive(true);
+        PanelSign.SetActive(false);
     }
 
     void Update()
     {
-        // Для закрытия панели по Escape
+        // ========== : открытие/закрытие задачи по F2 ==========
+        if (Input.GetKeyDown(KeyCode.F2))
+        {
+            if (!isTaskActive && CanShowTask())
+                ShowTask();
+            else if (!CanShowTask())
+            {
+                
+            }
+            else if (isTaskActive)
+                HideTask();
+        }
+        // ==============================================================
+
+        // Для закрытия панели по Escape 
         if (isTaskActive && Input.GetKeyDown(KeyCode.Escape))
         {
             HideTask();
@@ -337,5 +367,28 @@ public class ThermalTask : MonoBehaviour
     public bool IsTaskCompleted()
     {
         return isTaskCompleted;
+    }
+
+    private ILevelManager FindLevelManager()
+    {
+        // Ищем любой MonoBehaviour, реализующий ILevelManager
+        var managers = FindObjectsOfType<MonoBehaviour>();
+        foreach (var m in managers)
+        {
+            if (m is ILevelManager levelManager)
+                return levelManager;
+        }
+        return null;
+    }
+    private bool CanShowTask()
+    {
+        if (isTaskCompleted) return false;
+
+        ILevelManager lm = FindLevelManager();
+        if (lm != null)
+        {
+            return lm.IsLevelCompleted;
+        }
+        return true; // если менеджера уровня нет – разрешаем (старое поведение)
     }
 }

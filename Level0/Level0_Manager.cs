@@ -1,7 +1,7 @@
 ﻿using UnityEngine;
 using UnityEngine.SceneManagement;
 
-public class Level0_Manager : MonoBehaviour
+public class Level0_Manager : MonoBehaviour, ILevelManager
 {
     [Header("Tile References")]
     public TemperatureTile tileA;
@@ -20,6 +20,7 @@ public class Level0_Manager : MonoBehaviour
 
     private bool bridgeIsRaised = false;
     private bool bridge2IsRaised = false;
+    public bool IsLevelCompleted => bridgeIsRaised && bridge2IsRaised;
     private bool taskShown = false;
 
     void Start()
@@ -75,7 +76,7 @@ public class Level0_Manager : MonoBehaviour
         // Показываем задачу один раз, когда оба моста подняты
         if (!taskShown && bridgeIsRaised && bridge2IsRaised)
         {
-            ShowTask();
+            Invoke("ShowTask", 2f);
             taskShown = true;
         }
     }
@@ -89,8 +90,4 @@ public class Level0_Manager : MonoBehaviour
         }
     }
 
-    public void RestartLevel()
-    {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-    }
 }

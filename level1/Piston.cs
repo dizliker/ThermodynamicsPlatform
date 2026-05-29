@@ -3,8 +3,8 @@ using UnityEngine;
 public class Piston : MonoBehaviour
 {
     [Header("Piston Settings")]
-    public float minHeight = 0.5f;     // Высота при минимальной температуре (охлаждён)
-    public float maxHeight = 30.0f;     // Высота при максимальной температуре (нагрет)
+    public float minHeight = 0.5f;     // Минимальная высота (опущен)
+    public float maxHeight = 3.0f;     // Максимальная высота (поднят)
     public float temperatureThreshold = 25f; // Температура, при которой начинается движение
     public float sensitivity = 0.5f;   // Чувствительность к изменению температуры
 
@@ -20,6 +20,12 @@ public class Piston : MonoBehaviour
         if (movingPart != null)
         {
             initialPosition = movingPart.localPosition;
+            // Устанавливаем начальную высоту
+            movingPart.localPosition = new Vector3(
+                initialPosition.x,
+                minHeight,
+                initialPosition.z
+            );
         }
 
         // Если свечи не назначены вручную, ищем все свечи в радиусе
@@ -40,11 +46,11 @@ public class Piston : MonoBehaviour
         // 3. Плавно перемещаем поршень
         if (movingPart != null)
         {
-            Vector3 targetPos = initialPosition;
-            targetPos.y = targetHeight;
+            Vector3 currentPos = movingPart.localPosition;
+            Vector3 targetPos = new Vector3(currentPos.x, targetHeight, currentPos.z);
 
             movingPart.localPosition = Vector3.Lerp(
-                movingPart.localPosition,
+                currentPos,
                 targetPos,
                 Time.deltaTime * 2f
             );
@@ -53,22 +59,20 @@ public class Piston : MonoBehaviour
 
     void CalculateTemperature()
     {
-        float totalHeat = 0f;
-
         // Базовая комнатная температура
         currentTemperature = 20f;
 
         // Добавляем тепло от каждой свечи
-        foreach (Candle candle in affectingCandles)
+        if (affectingCandles != null)
         {
-            if (candle != null)
+            foreach (Candle candle in affectingCandles)
             {
-                totalHeat += candle.GetHeatAtPosition(transform.position);
+                if (candle != null)
+                {
+                    currentTemperature += candle.GetHeatAtPosition(transform.position);
+                }
             }
         }
-
-        // Применяем тепло с чувствительностью
-        currentTemperature += totalHeat * sensitivity;
 
         // Ограничиваем разумными значениями
         currentTemperature = Mathf.Clamp(currentTemperature, 0f, 100f);
@@ -83,26 +87,29 @@ public class Piston : MonoBehaviour
         }
 
         // Если температура выше порога - интерполируем между min и max
-        float normalizedTemp = (currentTemperature - temperatureThreshold) / 30f; // 30f - диапазон нагрева
-        normalizedTemp = Mathf.Clamp01(normalizedTemp);
+        float temperatureRange = 30f; // Диапазон нагрева
+        float normalizedTemp = Mathf.Clamp01((currentTemperature - temperatureThreshold) / temperatureRange);
 
         return Mathf.Lerp(minHeight, maxHeight, normalizedTemp);
     }
 
     void FindNearbyCandles()
     {
-        // Находим все свечи на сцене (для простоты, в реальной игре лучше назначать вручную)
         Candle[] allCandles = FindObjectsOfType<Candle>();
         affectingCandles = allCandles;
     }
 
-    // Для отладки: отображаем температуру и высоту
-    void OnGUI()
+    
+
+    // Для визуализации в редакторе
+    void OnDrawGizmos()
     {
-        if (Application.isEditor)
+        if (movingPart != null && Application.isPlaying)
         {
-            GUI.Label(new Rect(10, Screen.height - 30, 200, 20),
-                     $"Piston Temp: {currentTemperature:F1}°C");
+            Gizmos.color = Color.cyan;
+            Gizmos.DrawWireSphere(movingPart.position, 0.5f);
+            Gizmos.color = Color.yellow;
+            Gizmos.DrawLine(transform.position, movingPart.position);
         }
     }
 }
